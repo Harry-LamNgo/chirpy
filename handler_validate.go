@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 )
 
 func handlerValidateChirpy(w http.ResponseWriter, r *http.Request) {
@@ -13,7 +14,7 @@ func handlerValidateChirpy(w http.ResponseWriter, r *http.Request) {
 	}
 
 	type validResponse struct {
-		Valid bool `json:"valid"`
+		CleanedBody string `json:"cleaned_body"`
 	}
 
 	decoder := json.NewDecoder(r.Body)
@@ -30,5 +31,23 @@ func handlerValidateChirpy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	respondWithJSON(w, http.StatusOK, validResponse{Valid: true})
+	// Check "profane" and get cleanedBody version
+	var profaneStr = map[string]struct{}{
+		"kerfuffle": {},
+		"sharbert":  {},
+		"fornax":    {}}
+
+	cleanedStr := getCleanedBody(params.Body, profaneStr)
+
+	respondWithJSON(w, http.StatusOK, validResponse{CleanedBody: cleanedStr})
+}
+
+func getCleanedBody(body string, profaneStr map[string]struct{}) string {
+	subStrings := strings.Split(body, " ")
+	for i, subStr := range subStrings {
+		if _, ok := profaneStr[strings.ToLower(subStr)]; ok {
+			subStrings[i] = "****"
+		}
+	}
+	return strings.Join(subStrings, " ")
 }
