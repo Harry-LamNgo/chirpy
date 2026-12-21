@@ -45,6 +45,8 @@ func main() {
 		w.Write([]byte("OK"))
 	})
 
+	mux.HandleFunc("POST /api/validate_chirp", handlerValidateChirpy)
+
 	mux.HandleFunc("GET /admin/metrics", apiCfg.metricsHandler)
 
 	mux.HandleFunc("POST /admin/reset", apiCfg.resetHandler)
