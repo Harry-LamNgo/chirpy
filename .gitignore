@@ -36,3 +36,4 @@ go.work.sum
 
 # file output from go in Linux (WSL 2)
 out
+chirpy
