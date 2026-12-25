@@ -19,7 +19,7 @@ type Chirp struct {
 	UserID    uuid.UUID `json:"user_id"`
 }
 
-func (cfg *apiConfig) handlerChirpyCreate(w http.ResponseWriter, r *http.Request) {
+func (cfg *apiConfig) handlerChirpCreate(w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
 
 	type parameters struct {
@@ -70,6 +70,59 @@ func (cfg *apiConfig) handlerChirpyCreate(w http.ResponseWriter, r *http.Request
 	})
 }
 
+func (cfg *apiConfig) handlerGetAllChirps(w http.ResponseWriter, r *http.Request) {
+
+	chirpsDB, err := cfg.db.GetChirps(r.Context())
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Failed to get chirps database", err)
+		return
+	}
+
+	if len(chirpsDB) == 0 {
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte("Chirp database is empty"))
+		return
+	}
+
+	chirps := []Chirp{}
+	for _, chirpDB := range chirpsDB {
+		chirps = append(chirps, Chirp{
+			chirpDB.ID,
+			chirpDB.CreatedAt,
+			chirpDB.UpdatedAt,
+			chirpDB.Body,
+			chirpDB.UserID,
+		})
+	}
+
+	respondWithJSON(w, http.StatusOK, chirps)
+}
+
+func (cfg *apiConfig) handlerGetSingleChirp(w http.ResponseWriter, r *http.Request) {
+	// Get value from pattern path inside bracket {chirpID} -- using http.Request.PathValue
+	idStr := r.PathValue("chirpID")
+	id, err := uuid.Parse(idStr) // Use uuid.Parse from string to uuid type
+	if err != nil {
+		respondWithError(w, http.StatusBadRequest, "Invalid chirp ID", err)
+		return
+	}
+
+	chirpDB, err := cfg.db.GetSingleChirp(r.Context(), id)
+	if err != nil {
+		respondWithError(w, http.StatusNotFound, "Failed to find chirp database", err)
+		return
+	}
+
+	respondWithJSON(w, http.StatusOK, Chirp{
+		ID:        chirpDB.ID,
+		CreatedAt: chirpDB.CreatedAt,
+		UpdatedAt: chirpDB.UpdatedAt,
+		Body:      chirpDB.Body,
+		UserID:    chirpDB.UserID,
+	})
+}
+
+// private functions
 func validateChirp(body string) (string, error) {
 	const maxChirpLength = 140
 	if len(body) > maxChirpLength {

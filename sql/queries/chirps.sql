@@ -10,3 +10,11 @@ VALUES (
     $2
 )
 RETURNING *;
+
+-- name: GetChirps :many
+SELECT * FROM chirps
+ORDER BY chirps.created_at ASC;
+
+-- name: GetSingleChirp :one
+SELECT * FROM chirps
+WHERE chirps.id = $1;
