@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/Harry-LamNgo/chirpy/internal/auth"
+	"github.com/Harry-LamNgo/chirpy/internal/database"
 	"github.com/google/uuid"
 )
 
@@ -18,13 +20,15 @@ type User struct {
 func (cfg *apiConfig) handlerCreateUser(w http.ResponseWriter, r *http.Request) {
 
 	type parameters struct {
-		Email string `json:"email"`
+		Password string `json:"password"`
+		Email    string `json:"email"`
 	}
 
 	type response struct {
 		User
 	}
 
+	// Decode "Client" data request
 	decoder := json.NewDecoder(r.Body)
 	params := parameters{}
 	err := decoder.Decode(&params)
@@ -33,12 +37,24 @@ func (cfg *apiConfig) handlerCreateUser(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	userDB, err := cfg.db.CreateUser(r.Context(), params.Email)
+	// Hashing password of params
+	hashedPW, err := auth.HashPassword(params.Password)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Something went wrong", err)
+		return
+	}
+
+	// Create user database with params email and hashed password
+	userDB, err := cfg.db.CreateUser(r.Context(), database.CreateUserParams{
+		Email:          params.Email,
+		HashedPassword: hashedPW,
+	})
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Cannot create user", err)
 		return
 	}
 
+	// Response back
 	respondWithJSON(w, http.StatusCreated, response{
 		User: User{
 			ID:        userDB.ID,

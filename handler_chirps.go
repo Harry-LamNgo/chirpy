@@ -20,8 +20,6 @@ type Chirp struct {
 }
 
 func (cfg *apiConfig) handlerChirpCreate(w http.ResponseWriter, r *http.Request) {
-	defer r.Body.Close()
-
 	type parameters struct {
 		Body   string    `json:"body"`
 		UserID uuid.UUID `json:"user_id"`
@@ -31,7 +29,7 @@ func (cfg *apiConfig) handlerChirpCreate(w http.ResponseWriter, r *http.Request)
 		Chirp
 	}
 
-	// Step 1 - Decode "Client" data request
+	// Decode "Client" data request
 	decoder := json.NewDecoder(r.Body)
 	params := parameters{}
 	err := decoder.Decode(&params)
@@ -40,7 +38,7 @@ func (cfg *apiConfig) handlerChirpCreate(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	// Step 2 - Validate chirp and cleaned the body
+	// Validate chirp and cleaned the body
 	cleanedBody, err := validateChirp(params.Body)
 	if err != nil {
 		respondWithError(w, http.StatusBadRequest, err.Error(), err)
@@ -48,7 +46,7 @@ func (cfg *apiConfig) handlerChirpCreate(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	// Step 3 - Create chirp database
+	// Create chirp database
 	chirp, err := cfg.db.CreateChirp(r.Context(), database.CreateChirpParams{
 		Body:   cleanedBody,
 		UserID: params.UserID,
@@ -58,7 +56,7 @@ func (cfg *apiConfig) handlerChirpCreate(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	// reponse back to Client
+	// Reponse back
 	respondWithJSON(w, http.StatusCreated, response{
 		Chirp: Chirp{
 			ID:        chirp.ID,

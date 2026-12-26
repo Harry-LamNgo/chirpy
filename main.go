@@ -81,6 +81,8 @@ func main() {
 
 	mux.HandleFunc("POST /api/chirps", apiCfg.handlerChirpCreate)
 
+	mux.HandleFunc("POST /api/login", apiCfg.handlerUserLogin)
+
 	mux.HandleFunc("GET /api/chirps", apiCfg.handlerGetAllChirps)
 
 	mux.HandleFunc("GET /api/chirps/{chirpID}", apiCfg.handlerGetSingleChirp)
