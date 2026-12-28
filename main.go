@@ -17,6 +17,7 @@ type apiConfig struct {
 	fileserverHits atomic.Int32
 	db             *database.Queries
 	platform       string
+	secToken       string
 }
 
 func (cfg *apiConfig) middlewareMetricsInc(next http.Handler) http.Handler {
@@ -53,6 +54,11 @@ func main() {
 		log.Fatalf("PLATFORM must be set")
 	}
 
+	secToken := os.Getenv("SECRET_TOKEN")
+	if secToken == "" {
+		log.Fatalf("SECRET_TOKEN must be set")
+	}
+
 	dbConn, err := sql.Open("postgres", dbURL)
 	if err != nil {
 		log.Fatalf("Error opening database: %v", err)
@@ -65,6 +71,7 @@ func main() {
 		fileserverHits: atomic.Int32{},
 		db:             dbQueries,
 		platform:       platform,
+		secToken:       secToken,
 	}
 
 	mux := http.NewServeMux()

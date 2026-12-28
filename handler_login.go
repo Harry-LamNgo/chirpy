@@ -3,18 +3,21 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+	"time"
 
 	"github.com/Harry-LamNgo/chirpy/internal/auth"
 )
 
 func (cfg *apiConfig) handlerUserLogin(w http.ResponseWriter, r *http.Request) {
 	type parameters struct {
-		Password string `json:"password"`
-		Email    string `json:"email"`
+		Password         string `json:"password"`
+		Email            string `json:"email"`
+		ExpiresInSeconds *int   `json:"expires_in_seconds"`
 	}
 
 	type response struct {
 		User
+		Token string `json:"token"`
 	}
 
 	// Decode "Client" data request
@@ -27,6 +30,18 @@ func (cfg *apiConfig) handlerUserLogin(w http.ResponseWriter, r *http.Request) {
 	}
 
 	defer r.Body.Close()
+
+	// Determine Expiration time - Default 1 hour
+	expirationTimeDur := 3600 * time.Second
+	if params.ExpiresInSeconds != nil {
+		seconds := *params.ExpiresInSeconds
+		// If params.ExpiresInSeconds more than 1 hour then take 1 hour as expired time
+		// Guard If user specify negative number
+		if seconds > 3600 || seconds < 0 {
+			seconds = 3600
+		}
+		expirationTimeDur = time.Duration(seconds) * time.Second
+	}
 
 	// Get user database by params email
 	userDB, err := cfg.db.GetUserByEmailWithHash(r.Context(), params.Email)
@@ -42,6 +57,13 @@ func (cfg *apiConfig) handlerUserLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Generate JWT
+	accessToken, err := auth.MakeJWT(userDB.ID, cfg.secToken, expirationTimeDur)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Something went wrong - Couldn't create token", err)
+		return
+	}
+
 	// Response back
 	respondWithJSON(w, http.StatusOK, response{
 		User: User{
@@ -50,5 +72,6 @@ func (cfg *apiConfig) handlerUserLogin(w http.ResponseWriter, r *http.Request) {
 			UpdatedAt: userDB.UpdatedAt,
 			Email:     userDB.Email,
 		},
+		Token: accessToken,
 	})
 }

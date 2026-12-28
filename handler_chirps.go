@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Harry-LamNgo/chirpy/internal/auth"
 	"github.com/Harry-LamNgo/chirpy/internal/database"
 	"github.com/google/uuid"
 )
@@ -21,8 +22,7 @@ type Chirp struct {
 
 func (cfg *apiConfig) handlerChirpCreate(w http.ResponseWriter, r *http.Request) {
 	type parameters struct {
-		Body   string    `json:"body"`
-		UserID uuid.UUID `json:"user_id"`
+		Body string `json:"body"`
 	}
 
 	type response struct {
@@ -38,6 +38,20 @@ func (cfg *apiConfig) handlerChirpCreate(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
+	// Get Bearer Token
+	bearerToken, err := auth.GetBearerToken(r.Header)
+	if err != nil {
+		respondWithError(w, http.StatusUnauthorized, "Unauthorized - Couldn't get token", err)
+		return
+	}
+
+	// Get userID after Validate JWT
+	userID, err := auth.ValidateJWT(bearerToken, cfg.secToken)
+	if err != nil {
+		respondWithError(w, http.StatusUnauthorized, "Unauthorized", err)
+		return
+	}
+
 	// Validate chirp and cleaned the body
 	cleanedBody, err := validateChirp(params.Body)
 	if err != nil {
@@ -49,7 +63,7 @@ func (cfg *apiConfig) handlerChirpCreate(w http.ResponseWriter, r *http.Request)
 	// Create chirp database
 	chirp, err := cfg.db.CreateChirp(r.Context(), database.CreateChirpParams{
 		Body:   cleanedBody,
-		UserID: params.UserID,
+		UserID: userID,
 	})
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Failed to create chirp", err)
