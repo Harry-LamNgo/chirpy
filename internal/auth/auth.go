@@ -1,6 +1,8 @@
 package auth
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"net/http"
@@ -109,4 +111,17 @@ func GetBearerToken(headers http.Header) (string, error) {
 	}
 
 	return token, nil
+}
+
+func MakeRefreshToken() string {
+	key := make([]byte, 32)
+	_, err := rand.Read(key)
+	if err != nil {
+		panic(err)
+	}
+	// Note: Go ver 1.24+ -- crypto/rand.Read never returns a NON-NIL Error
+	// so can use rand.Read(key) directly is ok -- however to cover all Go ver - I still check error and panic()
+
+	// Convert random key to hex string - use hex.EncodeToString
+	return hex.EncodeToString(key)
 }
