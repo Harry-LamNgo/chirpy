@@ -63,14 +63,14 @@ func (cfg *apiConfig) handlerUserLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Generate JWT
+	// Generate Access Token (JWT)
 	accessToken, err := auth.MakeJWT(userDB.ID, cfg.secToken, expirationTimeDur)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, "Something went wrong - Couldn't create token", err)
 		return
 	}
 
-	// Generate Access Token - refresh_tokens database
+	// Generate Refresh Token - refresh_tokens database
 	refreshToken := auth.MakeRefreshToken()
 	expiresAt := time.Now().UTC().Add(60 * 24 * time.Hour) // time now + 60 days
 

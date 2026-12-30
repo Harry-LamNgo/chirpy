@@ -90,6 +90,10 @@ func main() {
 
 	mux.HandleFunc("POST /api/login", apiCfg.handlerUserLogin)
 
+	mux.HandleFunc("POST /api/refresh", apiCfg.handlerUserRefreshToken)
+
+	mux.HandleFunc("POST /api/revoke", apiCfg.handlerRevokeRefreshToken)
+
 	mux.HandleFunc("GET /api/chirps", apiCfg.handlerGetAllChirps)
 
 	mux.HandleFunc("GET /api/chirps/{chirpID}", apiCfg.handlerGetSingleChirp)
