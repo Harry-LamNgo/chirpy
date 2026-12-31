@@ -102,6 +102,8 @@ func main() {
 
 	mux.HandleFunc("POST /admin/reset", apiCfg.resetHandler)
 
+	mux.HandleFunc("PUT /api/users", apiCfg.handlerUserUpdate)
+
 	srv := &http.Server{
 		Addr:    ":" + port,
 		Handler: mux,
