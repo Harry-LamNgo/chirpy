@@ -104,6 +104,8 @@ func main() {
 
 	mux.HandleFunc("PUT /api/users", apiCfg.handlerUserUpdate)
 
+	mux.HandleFunc("DELETE /api/chirps/{chirpID}", apiCfg.handlerRemoveChirp)
+
 	srv := &http.Server{
 		Addr:    ":" + port,
 		Handler: mux,

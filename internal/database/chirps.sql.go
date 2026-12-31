@@ -94,3 +94,18 @@ func (q *Queries) GetSingleChirp(ctx context.Context, id uuid.UUID) (Chirp, erro
 	)
 	return i, err
 }
+
+const removeChirp = `-- name: RemoveChirp :exec
+DELETE FROM chirps
+WHERE id=$1 AND user_id=$2
+`
+
+type RemoveChirpParams struct {
+	ID     uuid.UUID
+	UserID uuid.UUID
+}
+
+func (q *Queries) RemoveChirp(ctx context.Context, arg RemoveChirpParams) error {
+	_, err := q.db.ExecContext(ctx, removeChirp, arg.ID, arg.UserID)
+	return err
+}

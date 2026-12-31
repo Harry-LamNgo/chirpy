@@ -134,6 +134,58 @@ func (cfg *apiConfig) handlerGetSingleChirp(w http.ResponseWriter, r *http.Reque
 	})
 }
 
+func (cfg *apiConfig) handlerRemoveChirp(w http.ResponseWriter, r *http.Request) {
+
+	// Get chirp ID
+	idStr := r.PathValue("chirpID")
+	chirpID, err := uuid.Parse(idStr)
+	if err != nil {
+		respondWithError(w, http.StatusBadRequest, "Invalid chirp ID", err)
+		return
+	}
+
+	// Get access token
+	accessToken, err := auth.GetBearerToken(r.Header)
+	if err != nil {
+		respondWithError(w, http.StatusUnauthorized, "Unauthorized - Couldn't get access token", err)
+		return
+	}
+
+	// Get user ID through validate token
+	userID, err := auth.ValidateJWT(accessToken, cfg.secToken)
+	if err != nil {
+		respondWithError(w, http.StatusUnauthorized, "Unauthorized - Couldn' validate token", err)
+		return
+	}
+
+	// Get chirp data
+	chirpDB, err := cfg.db.GetSingleChirp(r.Context(), chirpID)
+	if err != nil {
+		respondWithError(w, http.StatusNotFound, "Couldn't get the chirp data", err)
+		return
+	}
+
+	// Check chirp data author (user ID) and currently user ID are the same
+	if chirpDB.UserID != userID {
+		// If not author of the chirp data -> reject removing chirp
+		respondWithError(w, http.StatusForbidden, "Forbidden - you cannot remove this chirp", err)
+		return
+	}
+
+	// Remove chirp
+	err = cfg.db.RemoveChirp(r.Context(), database.RemoveChirpParams{
+		ID:     chirpDB.ID,
+		UserID: userID,
+	})
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Something went wrong - Couldn't remove chirp", err)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+
+}
+
 // private functions
 func validateChirp(body string) (string, error) {
 	const maxChirpLength = 140

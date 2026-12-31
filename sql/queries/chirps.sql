@@ -18,3 +18,7 @@ ORDER BY chirps.created_at ASC;
 -- name: GetSingleChirp :one
 SELECT * FROM chirps
 WHERE chirps.id = $1;
+
+-- name: RemoveChirp :exec
+DELETE FROM chirps
+WHERE id=$1 AND user_id=$2;
